@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import SignOutButton from "../components/sign-out-button";
+import SignOutButton from "@/components/sign-out-button";
 
 export default function Home() {
   return (
