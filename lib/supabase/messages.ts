@@ -1,0 +1,35 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import { validate } from "uuid";
+
+export async function getChat(otherId: string, limit = 200) {
+  if (!validate(otherId)) return null;
+
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  const me = auth?.claims?.sub;
+
+  if (!me) return null;
+
+  const { data: other, error: profileError } = await supabase
+    .from("profiles")
+    .select("id, name, email")
+    .eq("id", otherId)
+    .maybeSingle();
+
+  if (profileError) throw profileError;
+  if (!other || other.id === me) return null;
+
+  // Me<->them convos
+  const { data: messages, error } = await supabase
+    .from("messages")
+    .select("*")
+    .in("sender_id", [me, other.id])
+    .in("receiver_id", [me, other.id])
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (error) throw error;
+
+  return { me, other, messages: messages.reverse() };
+}
