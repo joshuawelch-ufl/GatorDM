@@ -2,9 +2,8 @@
 
 import { validate } from "uuid";
 import { createClient } from "@/lib/supabase/server";
-import type { Database } from "@/lib/supabase/database.types";
+import type { Message } from "../supabase/types";
 
-type Message = Database["public"]["Tables"]["messages"]["Row"];
 type Result<T> = { data: T; error?: never } | { data?: never; error: string };
 
 export async function sendMessage(

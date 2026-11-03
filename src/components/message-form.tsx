@@ -1,12 +1,16 @@
 "use client";
 
 import { sendMessage } from "@/lib/actions/messages";
-import { useRouter } from "next/navigation";
+import type { Message } from "@/lib/supabase/types";
 import { useActionState } from "react";
 
-export default function MessageForm({ receiverId }: { receiverId: string }) {
-  const router = useRouter();
-
+export default function MessageForm({
+  receiverId,
+  onSent,
+}: {
+  receiverId: string;
+  onSent: (msg: Message) => void;
+}) {
   const [error, formAction, pending] = useActionState(
     async (_prev: string | null, formData: FormData) => {
       const result = await sendMessage(
@@ -14,7 +18,7 @@ export default function MessageForm({ receiverId }: { receiverId: string }) {
         String(formData.get("content") ?? ""),
       );
       if (result.error) return result.error;
-      router.refresh();
+      onSent(result.data);
       return null;
     },
     null,
