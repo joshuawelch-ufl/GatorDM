@@ -1,5 +1,7 @@
 import MessageForm from "@/components/message-form";
+import FlagButton from "@/components/flag-button";
 import { getChat } from "@/lib/supabase/messages";
+import { getFlaggedIds } from "@/lib/supabase/reports";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -26,6 +28,11 @@ async function Chat({ params }: { params: Promise<{ id: string }> }) {
 
   const { me, other, messages } = chat;
 
+  // Only their messages can be flagged
+  const flagged = await getFlaggedIds(
+    messages.filter((msg) => msg.sender_id !== me).map((msg) => msg.id),
+  );
+
   return (
     <>
       <header className="flex items-center gap-3 border-b pb-3">
@@ -50,12 +57,27 @@ async function Chat({ params }: { params: Promise<{ id: string }> }) {
         )}
         {messages.map((msg) => {
           const mine = msg.sender_id === me;
+
+          if (mine) {
+            return (
+              <li
+                key={msg.id}
+                className="max-w-[75%] self-end rounded-lg bg-orange-600 px-3 py-2 whitespace-pre-wrap text-white"
+              >
+                {msg.content}
+              </li>
+            );
+          }
+
           return (
             <li
               key={msg.id}
-              className={`max-w-[75%] rounded-lg px-3 py-2 whitespace-pre-wrap ${mine ? "self-end bg-orange-600 text-white" : "self-start bg-zinc-100"}`}
+              className="group flex max-w-[75%] items-center gap-1 self-start"
             >
-              {msg.content}
+              <div className="rounded-lg bg-zinc-100 px-3 py-2 whitespace-pre-wrap">
+                {msg.content}
+              </div>
+              <FlagButton messageId={msg.id} flagged={flagged.has(msg.id)} />
             </li>
           );
         })}

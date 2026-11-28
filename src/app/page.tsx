@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import SignOutButton from "@/components/sign-out-button";
+import Inbox from "@/components/inbox";
 
 export default async function Home() {
   const supabase = await createClient();
@@ -17,6 +18,10 @@ export default async function Home() {
 
       <Suspense fallback={<p>Loading...</p>}>
         <CurrentUser supabase={supabase} userId={userId} />
+      </Suspense>
+
+      <Suspense fallback={<p>Loading...</p>}>
+        <Inbox />
       </Suspense>
 
       <h1 className="text-xl font-semibold">Users</h1>
