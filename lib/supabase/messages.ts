@@ -13,7 +13,7 @@ export async function getChat(otherId: string, limit = 200) {
 
   const { data: other, error: profileError } = await supabase
     .from("profiles")
-    .select("id, name, email")
+    .select("id, name, email, major")
     .eq("id", otherId)
     .maybeSingle();
 

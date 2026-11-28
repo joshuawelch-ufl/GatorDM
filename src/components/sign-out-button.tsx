@@ -7,7 +7,7 @@ export default function SignOutButton() {
   const router = useRouter();
   return (
     <button
-      className="text-sm text-zinc-500 underline cursor-pointer hover:text-zinc-900"
+      className="shrink-0 text-xs font-medium text-zinc-500 hover:text-zinc-900"
       onClick={async () => {
         await createClient().auth.signOut();
         router.push("/sign-in");

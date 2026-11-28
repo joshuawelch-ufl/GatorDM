@@ -1,8 +1,15 @@
 "use client";
 
 // Runs on the client so the time is in the user's timezone (server is UTC)
-// e.g. 2:14 PM, Yesterday, Mon, Nov 3
-export default function MessageTime({ iso }: { iso: string }) {
+// "relative": 2:14 PM, Yesterday, Mon, Nov 3 (inbox)
+// "time": always 2:14 PM (under chat bubbles)
+export default function MessageTime({
+  iso,
+  format = "relative",
+}: {
+  iso: string;
+  format?: "relative" | "time";
+}) {
   const date = new Date(iso);
   const now = new Date();
 
@@ -11,7 +18,7 @@ export default function MessageTime({ iso }: { iso: string }) {
   const daysAgo = Math.round((startOfDay(now) - startOfDay(date)) / 86_400_000);
 
   let label: string;
-  if (daysAgo <= 0) {
+  if (format === "time" || daysAgo <= 0) {
     label = date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   } else if (daysAgo === 1) {
     label = "Yesterday";
