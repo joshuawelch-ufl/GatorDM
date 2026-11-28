@@ -37,7 +37,8 @@ export default function SignInPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if(!major){
+    // Major is only picked when creating an account
+    if (isSignUp && !major) {
       setLoading(false);
       return setMessage("Please select a valid major from the dropdown list.")
     }
