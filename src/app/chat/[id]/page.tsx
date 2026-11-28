@@ -1,5 +1,6 @@
-import MessageForm from "@/components/message-form";
+import ChatMessages from "@/components/chat-messages";
 import { getChat } from "@/lib/supabase/messages";
+import { getFlaggedIds } from "@/lib/supabase/reports";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -26,6 +27,11 @@ async function Chat({ params }: { params: Promise<{ id: string }> }) {
 
   const { me, other, messages } = chat;
 
+  // Only their messages can be flagged
+  const flagged = await getFlaggedIds(
+    messages.filter((msg) => msg.sender_id !== me).map((msg) => msg.id),
+  );
+
   return (
     <>
       <header className="flex items-center gap-3 border-b pb-3">
@@ -42,26 +48,13 @@ async function Chat({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </header>
 
-      <ul className="flex flex-1 flex-col gap-2 overflow-y-auto py-4">
-        {messages.length === 0 && (
-          <li className="text-center text-sm text-zinc-500">
-            No messages found.
-          </li>
-        )}
-        {messages.map((msg) => {
-          const mine = msg.sender_id === me;
-          return (
-            <li
-              key={msg.id}
-              className={`max-w-[75%] rounded-lg px-3 py-2 whitespace-pre-wrap ${mine ? "self-end bg-orange-600 text-white" : "self-start bg-zinc-100"}`}
-            >
-              {msg.content}
-            </li>
-          );
-        })}
-      </ul>
-
-      <MessageForm receiverId={other.id} />
+      <ChatMessages
+        key={other.id}
+        initialMessages={messages}
+        me={me}
+        otherId={other.id}
+        flaggedIds={[...flagged]}
+      />
     </>
   );
 }
