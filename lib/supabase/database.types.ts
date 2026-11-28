@@ -54,11 +54,75 @@ export type Database = {
         }
         Relationships: []
       }
+      majors: {
+        Row: {
+          name: string
+        }
+        Insert: {
+          name: string
+        }
+        Update: {
+          name?: string
+        }
+        Relationships: []
+      }
+      message_reports: {
+        Row: {
+          created_at: string
+          details: string | null
+          id: string
+          message_id: string
+          reason: string
+          reporter_id: string
+          reviewed_at: string | null
+          routed_to: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          message_id: string
+          reason: string
+          reporter_id?: string
+          reviewed_at?: string | null
+          routed_to?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          message_id?: string
+          reason?: string
+          reporter_id?: string
+          reviewed_at?: string | null
+          routed_to?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_reports_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           content: string
           created_at: string
           id: string
+          read_at: string | null
           receiver_id: string
           sender_id: string
         }
@@ -66,6 +130,7 @@ export type Database = {
           content: string
           created_at?: string
           id?: string
+          read_at?: string | null
           receiver_id: string
           sender_id: string
         }
@@ -73,6 +138,7 @@ export type Database = {
           content?: string
           created_at?: string
           id?: string
+          read_at?: string | null
           receiver_id?: string
           sender_id?: string
         }
@@ -149,7 +215,20 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      inbox: {
+        Row: {
+          last_message: string | null
+          last_message_at: string | null
+          last_message_id: string | null
+          last_sender_id: string | null
+          other_email: string | null
+          other_id: string | null
+          other_major: string | null
+          other_name: string | null
+          unread_count: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       hook_restrict_to_ufl: { Args: { event: Json }; Returns: Json }
