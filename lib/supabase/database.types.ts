@@ -54,6 +54,18 @@ export type Database = {
         }
         Relationships: []
       }
+      majors: {
+        Row: {
+          name: string
+        }
+        Insert: {
+          name: string
+        }
+        Update: {
+          name?: string
+        }
+        Relationships: []
+      }
       message_reports: {
         Row: {
           created_at: string
