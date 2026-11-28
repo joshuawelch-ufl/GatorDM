@@ -31,5 +31,15 @@ export async function getChat(otherId: string, limit = 200) {
 
   if (error) throw error;
 
+  // Mark their messages to me as read since I opened the chat
+  const { error: readError } = await supabase
+    .from("messages")
+    .update({ read_at: new Date().toISOString() })
+    .eq("sender_id", other.id)
+    .eq("receiver_id", me)
+    .is("read_at", null);
+
+  if (readError) console.error("markRead failed", readError);
+
   return { me, other, messages: messages.reverse() };
 }

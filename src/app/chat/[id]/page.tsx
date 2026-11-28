@@ -1,5 +1,6 @@
 import ChatMessages from "@/components/chat-messages";
 import { getChat } from "@/lib/supabase/messages";
+import { getFlaggedIds } from "@/lib/supabase/reports";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -26,6 +27,11 @@ async function Chat({ params }: { params: Promise<{ id: string }> }) {
 
   const { me, other, messages } = chat;
 
+  // Only their messages can be flagged
+  const flagged = await getFlaggedIds(
+    messages.filter((msg) => msg.sender_id !== me).map((msg) => msg.id),
+  );
+
   return (
     <>
       <header className="flex items-center gap-3 border-b pb-3">
@@ -47,6 +53,7 @@ async function Chat({ params }: { params: Promise<{ id: string }> }) {
         initialMessages={messages}
         me={me}
         otherId={other.id}
+        flaggedIds={[...flagged]}
       />
     </>
   );

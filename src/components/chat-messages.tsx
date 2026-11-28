@@ -1,6 +1,7 @@
 "use client";
 
 import MessageForm from "./message-form";
+import FlagButton from "./flag-button";
 import { createClient } from "@/lib/supabase/client";
 import type { Message } from "@/lib/supabase/types";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -9,12 +10,15 @@ export default function ChatMessages({
   initialMessages,
   me,
   otherId,
+  flaggedIds = [],
 }: {
   initialMessages: Message[];
   me: string;
   otherId: string;
+  flaggedIds?: string[];
 }) {
   const [messages, setMessages] = useState(initialMessages);
+  const flagged = new Set(flaggedIds);
   const bottomRef = useRef<HTMLLIElement>(null);
 
   const addMessage = useCallback((msg: Message) => {
@@ -69,12 +73,28 @@ export default function ChatMessages({
         )}
         {messages.map((msg) => {
           const mine = msg.sender_id === me;
+
+          if (mine) {
+            return (
+              <li
+                key={msg.id}
+                className="max-w-[75%] self-end rounded-lg bg-orange-600 px-3 py-2 whitespace-pre-wrap text-white"
+              >
+                {msg.content}
+              </li>
+            );
+          }
+
+          // Only their messages can be flagged
           return (
             <li
               key={msg.id}
-              className={`max-w-[75%] rounded-lg px-3 py-2 whitespace-pre-wrap ${mine ? "self-end bg-orange-600 text-white" : "self-start bg-zinc-100"}`}
+              className="group flex max-w-[75%] items-center gap-1 self-start"
             >
-              {msg.content}
+              <div className="rounded-lg bg-zinc-100 px-3 py-2 whitespace-pre-wrap">
+                {msg.content}
+              </div>
+              <FlagButton messageId={msg.id} flagged={flagged.has(msg.id)} />
             </li>
           );
         })}
