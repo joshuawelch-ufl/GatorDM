@@ -1,5 +1,4 @@
-import MessageForm from "@/components/message-form";
-import FlagButton from "@/components/flag-button";
+import ChatMessages from "@/components/chat-messages";
 import { getChat } from "@/lib/supabase/messages";
 import { getFlaggedIds } from "@/lib/supabase/reports";
 import Link from "next/link";
@@ -49,41 +48,13 @@ async function Chat({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </header>
 
-      <ul className="flex flex-1 flex-col gap-2 overflow-y-auto py-4">
-        {messages.length === 0 && (
-          <li className="text-center text-sm text-zinc-500">
-            No messages found.
-          </li>
-        )}
-        {messages.map((msg) => {
-          const mine = msg.sender_id === me;
-
-          if (mine) {
-            return (
-              <li
-                key={msg.id}
-                className="max-w-[75%] self-end rounded-lg bg-orange-600 px-3 py-2 whitespace-pre-wrap text-white"
-              >
-                {msg.content}
-              </li>
-            );
-          }
-
-          return (
-            <li
-              key={msg.id}
-              className="group flex max-w-[75%] items-center gap-1 self-start"
-            >
-              <div className="rounded-lg bg-zinc-100 px-3 py-2 whitespace-pre-wrap">
-                {msg.content}
-              </div>
-              <FlagButton messageId={msg.id} flagged={flagged.has(msg.id)} />
-            </li>
-          );
-        })}
-      </ul>
-
-      <MessageForm receiverId={other.id} />
+      <ChatMessages
+        key={other.id}
+        initialMessages={messages}
+        me={me}
+        otherId={other.id}
+        flaggedIds={[...flagged]}
+      />
     </>
   );
 }
