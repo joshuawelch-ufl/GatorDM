@@ -42,3 +42,6 @@ next-env.d.ts
 /gatordm/node_modules
 /gatordm/.next/dev
 /gatordm/.next/types
+
+# Visual Studio
+.vs/

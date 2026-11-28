@@ -2,9 +2,19 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import SignOutButton from "@/components/sign-out-button";
+import Link from "next/link";
+import NewChatButton from "@/components/new-chat-button";
 import Inbox from "@/components/inbox";
 
-export default async function Home() {
+export default function Home() {
+  return (
+    <Suspense fallback={<p>Loading...</p>}>
+      <HomeContent />
+    </Suspense>
+  );
+}
+
+async function HomeContent() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
 
@@ -16,19 +26,13 @@ export default async function Home() {
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-6">
       <h1 className="text-2xl font-semibold">GatorDM</h1>
 
-      <Suspense fallback={<p>Loading...</p>}>
-        <CurrentUser supabase={supabase} userId={userId} />
-      </Suspense>
+      <CurrentUser supabase={supabase} userId={userId} />
 
       <Suspense fallback={<p>Loading...</p>}>
         <Inbox />
       </Suspense>
 
-      <h1 className="text-xl font-semibold">Users</h1>
-
-      <Suspense fallback={<p>Loading...</p>}>
-        <ListUsers supabase={supabase} userId={userId} />
-      </Suspense>
+      <ListUsers supabase={supabase} userId={userId} />
     </div>
   );
 }
@@ -42,15 +46,22 @@ async function ListUsers({ supabase, userId }) {
   if (error) throw error;
 
   return (
-    <div className="flex flex-col gap-6 pb-6">
-      {(profiles ?? []).map((profile) => (
-        <div key={profile.id} className="border rounded-lg p-2">
-          <a href={`/chat/${profile.id}`}>
-            {profile.name} ({profile.email})
-          </a>
-        </div>
-      ))}
-    </div>
+    <>
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-semibold">Users</h1>
+        <NewChatButton profiles={profiles ?? []} />
+      </div>
+
+      <div id="users" className="flex flex-col gap-6 pb-6">
+        {(profiles ?? []).map((profile) => (
+          <div key={profile.id} className="rounded-lg border p-2">
+            <Link href={`/chat/${profile.id}`}>
+              {profile.name} ({profile.email})
+            </Link>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }
 
