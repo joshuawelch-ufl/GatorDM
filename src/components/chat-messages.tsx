@@ -2,9 +2,38 @@
 
 import MessageForm from "./message-form";
 import FlagButton from "./flag-button";
+import MessageTime from "./message-time";
 import { createClient } from "@/lib/supabase/client";
 import type { Message } from "@/lib/supabase/types";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+
+// Day dividers depend on the user's timezone, so only draw them in the browser
+const noop = () => () => {};
+function useIsClient() {
+  return useSyncExternalStore(noop, () => true, () => false);
+}
+
+function dayKey(iso: string) {
+  return new Date(iso).toDateString();
+}
+
+// "Today", "Yesterday", or "Mon, Nov 3"
+function dayLabel(iso: string) {
+  const date = new Date(iso);
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+
+  if (date.toDateString() === today.toDateString()) return "Today";
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return date.toLocaleDateString([], {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: date.getFullYear() === today.getFullYear() ? undefined : "numeric",
+  });
+}
 
 export default function ChatMessages({
   initialMessages,
@@ -19,13 +48,20 @@ export default function ChatMessages({
 }) {
   const [messages, setMessages] = useState(initialMessages);
   const flagged = new Set(flaggedIds);
-  const bottomRef = useRef<HTMLLIElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const isClient = useIsClient();
+  const router = useRouter();
 
-  const addMessage = useCallback((msg: Message) => {
-    setMessages((prev) =>
-      prev.some((m) => m.id === msg.id) ? prev : [...prev, msg],
-    );
-  }, []);
+  const addMessage = useCallback(
+    (msg: Message) => {
+      setMessages((prev) =>
+        prev.some((m) => m.id === msg.id) ? prev : [...prev, msg],
+      );
+      // Update the inbox on the left (last message, time, unread)
+      router.refresh();
+    },
+    [router],
+  );
 
   useEffect(() => {
     const supabase = createClient();
@@ -59,46 +95,62 @@ export default function ChatMessages({
     };
   }, [me, otherId, addMessage]);
 
+  // Keep the newest message in view
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    const list = listRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
   }, [messages]);
 
   return (
     <>
-      <ul className="flex flex-1 flex-col gap-2 overflow-y-auto py-4 pr-3 [scrollbar-width:thin] [scrollbar-gutter:stable]">
+      <ul
+        ref={listRef}
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-zinc-50 px-5 py-4 [scrollbar-width:thin]"
+      >
         {messages.length === 0 && (
-          <li className="text-center text-sm text-zinc-500">
-            No messages found.
+          <li className="m-auto text-center text-sm text-zinc-500">
+            No messages yet. Say hi!
           </li>
         )}
-        {messages.map((msg) => {
+        {messages.map((msg, i) => {
           const mine = msg.sender_id === me;
+          const newDay =
+            isClient && (i === 0 || dayKey(messages[i - 1].created_at) !== dayKey(msg.created_at));
 
-          if (mine) {
-            return (
-              <li
-                key={msg.id}
-                className="max-w-[75%] self-end rounded-lg bg-orange-600 px-3 py-2 whitespace-pre-wrap text-white"
-              >
-                {msg.content}
-              </li>
-            );
-          }
-
-          // Only their messages can be flagged
           return (
-            <li
-              key={msg.id}
-              className="group flex max-w-[75%] items-center gap-1 self-start"
-            >
-              <div className="rounded-lg bg-zinc-100 px-3 py-2 whitespace-pre-wrap">
-                {msg.content}
-              </div>
-              <FlagButton messageId={msg.id} flagged={flagged.has(msg.id)} />
-            </li>
+            <Fragment key={msg.id}>
+              {newDay && (
+                <li className="py-1 text-center text-xs font-medium text-zinc-500">
+                  {dayLabel(msg.created_at)}
+                </li>
+              )}
+
+              {mine ? (
+                <li className="flex max-w-[75%] flex-col items-end gap-1 self-end">
+                  <div className="rounded-xl bg-[#0021A5] px-4 py-2.5 text-sm font-semibold break-words whitespace-pre-wrap text-white">
+                    {msg.content}
+                  </div>
+                  <span className="text-[11px] text-zinc-500">
+                    <MessageTime iso={msg.created_at} format="time" />
+                  </span>
+                </li>
+              ) : (
+                // Only their messages can be flagged
+                <li className="group flex max-w-[75%] flex-col items-start gap-1 self-start">
+                  <div className="flex items-center gap-1">
+                    <div className="rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm break-words whitespace-pre-wrap text-zinc-900 shadow-sm">
+                      {msg.content}
+                    </div>
+                    <FlagButton messageId={msg.id} flagged={flagged.has(msg.id)} />
+                  </div>
+                  <span className="text-[11px] text-zinc-500">
+                    <MessageTime iso={msg.created_at} format="time" />
+                  </span>
+                </li>
+              )}
+            </Fragment>
           );
         })}
-        <li ref={bottomRef} aria-hidden></li>
       </ul>
 
       <MessageForm receiverId={otherId} onSent={addMessage} />
