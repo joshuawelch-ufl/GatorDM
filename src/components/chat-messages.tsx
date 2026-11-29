@@ -125,7 +125,19 @@ export default function ChatMessages({
                 </li>
               )}
 
-              {mine ? (
+              {msg.removed_at ? (
+                // Removed by a moderator, same side as before but no text or flag button
+                <li
+                  className={`flex max-w-[75%] flex-col gap-1 ${mine ? "items-end self-end" : "items-start self-start"}`}
+                >
+                  <div className="rounded-xl border border-dashed border-zinc-300 px-4 py-2.5 text-sm text-zinc-500 italic">
+                    This message was removed
+                  </div>
+                  <span className="text-[11px] text-zinc-500">
+                    <MessageTime iso={msg.created_at} format="time" />
+                  </span>
+                </li>
+              ) : mine ? (
                 <li className="flex max-w-[75%] flex-col items-end gap-1 self-end">
                   <div className="rounded-xl bg-[#0021A5] px-4 py-2.5 text-sm font-semibold break-words whitespace-pre-wrap text-white">
                     {msg.content}
