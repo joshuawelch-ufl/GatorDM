@@ -75,6 +75,7 @@ export type Database = {
           reason: string
           reporter_id: string
           reviewed_at: string | null
+          reviewed_by: string | null
           routed_to: string | null
           status: string
         }
@@ -86,6 +87,7 @@ export type Database = {
           reason: string
           reporter_id?: string
           reviewed_at?: string | null
+          reviewed_by?: string | null
           routed_to?: string | null
           status?: string
         }
@@ -97,10 +99,18 @@ export type Database = {
           reason?: string
           reporter_id?: string
           reviewed_at?: string | null
+          reviewed_by?: string | null
           routed_to?: string | null
           status?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "message_reports_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "inbox"
+            referencedColumns: ["last_message_id"]
+          },
           {
             foreignKeyName: "message_reports_message_id_fkey"
             columns: ["message_id"]
@@ -115,6 +125,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "message_reports_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       messages: {
@@ -124,6 +141,7 @@ export type Database = {
           id: string
           read_at: string | null
           receiver_id: string
+          removed_at: string | null
           sender_id: string
         }
         Insert: {
@@ -132,6 +150,7 @@ export type Database = {
           id?: string
           read_at?: string | null
           receiver_id: string
+          removed_at?: string | null
           sender_id: string
         }
         Update: {
@@ -140,6 +159,7 @@ export type Database = {
           id?: string
           read_at?: string | null
           receiver_id?: string
+          removed_at?: string | null
           sender_id?: string
         }
         Relationships: [
@@ -194,6 +214,7 @@ export type Database = {
           created_at: string
           email: string
           id: string
+          is_admin: boolean
           major: string | null
           name: string
         }
@@ -201,6 +222,7 @@ export type Database = {
           created_at?: string
           email: string
           id: string
+          is_admin?: boolean
           major?: string | null
           name: string
         }
@@ -208,6 +230,7 @@ export type Database = {
           created_at?: string
           email?: string
           id?: string
+          is_admin?: boolean
           major?: string | null
           name?: string
         }
@@ -227,7 +250,15 @@ export type Database = {
           other_name: string | null
           unread_count: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "messages_sender_id_fkey"
+            columns: ["last_sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {
