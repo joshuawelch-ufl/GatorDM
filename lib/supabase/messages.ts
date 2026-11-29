@@ -41,5 +41,8 @@ export async function getChat(otherId: string, limit = 200) {
 
   if (readError) console.error("markRead failed", readError);
 
-  return { me, other, messages: messages.reverse() };
+  // Removed by a moderator: don't send the text to the browser
+  const visible = messages.map((m) => (m.removed_at ? { ...m, content: "" } : m));
+
+  return { me, other, messages: visible.reverse() };
 }

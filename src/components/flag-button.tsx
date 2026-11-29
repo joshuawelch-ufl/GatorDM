@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { flagMessage } from "@/lib/actions/reports";
 import { REPORT_REASONS, REASON_LABELS, type ReportReason } from "@/lib/moderation/reasons";
 
+const MAX_DETAILS = 500; // must match the check in message_reports
+
 export default function FlagButton({
   messageId,
   flagged: initialFlagged = false,
@@ -13,6 +15,8 @@ export default function FlagButton({
 }) {
   const [open, setOpen] = useState(false);
   const [flagged, setFlagged] = useState(initialFlagged);
+  const [reason, setReason] = useState<ReportReason | null>(null); // null = still picking
+  const [details, setDetails] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -20,10 +24,18 @@ export default function FlagButton({
     return <span className="text-xs text-zinc-400">Flagged</span>;
   }
 
-  function submit(reason: ReportReason) {
+  // Start fresh every time the menu opens/closes
+  function toggle() {
+    setOpen((o) => !o);
+    setReason(null);
+    setDetails("");
+    setError(null);
+  }
+
+  function submit(chosen: ReportReason) {
     setError(null);
     startTransition(async () => {
-      const result = await flagMessage(messageId, reason);
+      const result = await flagMessage(messageId, chosen, details);
       if (result.error) {
         setError(result.error);
         // already flagged in another tab, just show it as flagged
@@ -39,7 +51,7 @@ export default function FlagButton({
     <div className="relative">
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggle}
         aria-label="Flag message"
         title="Flag message"
         className="rounded p-1 text-zinc-400 opacity-0 transition-opacity hover:text-red-600 group-hover:opacity-100 focus:opacity-100"
@@ -50,19 +62,61 @@ export default function FlagButton({
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full z-10 mt-1 w-44 rounded-lg border bg-white p-1 shadow-lg">
-          <p className="px-2 py-1 text-xs font-medium text-zinc-500">Why are you flagging this?</p>
-          {REPORT_REASONS.map((reason) => (
-            <button
-              key={reason}
-              type="button"
-              disabled={pending}
-              onClick={() => submit(reason)}
-              className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-zinc-100 disabled:opacity-50"
-            >
-              {REASON_LABELS[reason]}
-            </button>
-          ))}
+        <div className="absolute left-0 top-full z-10 mt-1 w-60 rounded-lg border bg-white p-1 shadow-lg">
+          {!reason ? (
+            // Step 1: pick a reason
+            <>
+              <p className="px-2 py-1 text-xs font-medium text-zinc-500">Why are you flagging this?</p>
+              {REPORT_REASONS.map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setReason(r)}
+                  className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-zinc-100"
+                >
+                  {REASON_LABELS[r]}
+                </button>
+              ))}
+            </>
+          ) : (
+            // Step 2: optional note, then report
+            <div className="flex flex-col gap-2 p-1">
+              <p className="text-xs font-medium text-zinc-500">{REASON_LABELS[reason]}</p>
+              <textarea
+                value={details}
+                onChange={(e) => setDetails(e.target.value)}
+                maxLength={MAX_DETAILS}
+                rows={3}
+                autoFocus
+                placeholder="Add details (optional)"
+                aria-label="Details"
+                className="w-full resize-none rounded border border-zinc-200 px-2 py-1.5 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-[#0021A5]"
+              />
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] text-zinc-400">
+                  {details.length}/{MAX_DETAILS}
+                </span>
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => setReason(null)}
+                    className="rounded px-2 py-1 text-xs text-zinc-600 hover:bg-zinc-100 disabled:opacity-50"
+                  >
+                    Back
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => submit(reason)}
+                    className="rounded bg-red-600 px-2 py-1 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                  >
+                    {pending ? "Reporting..." : "Report"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
           {error && <p className="px-2 py-1 text-xs text-red-600">{error}</p>}
         </div>
       )}

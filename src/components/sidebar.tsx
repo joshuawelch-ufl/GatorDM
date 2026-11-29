@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getInbox } from "@/lib/supabase/inbox";
 import Avatar from "@/components/avatar";
@@ -14,7 +16,7 @@ export default async function Sidebar() {
   // Everyone else (for the + button) and me (for the footer)
   const [{ data: profiles, error }, { data: profile }] = await Promise.all([
     supabase.from("profiles").select("id, name, major").neq("id", inbox.me).order("name"),
-    supabase.from("profiles").select("name, email").eq("id", inbox.me).maybeSingle(),
+    supabase.from("profiles").select("name, email, is_admin").eq("id", inbox.me).maybeSingle(),
   ]);
 
   if (error) throw error;
@@ -23,7 +25,19 @@ export default async function Sidebar() {
     <>
       <div className="flex items-center justify-between px-5 pt-5 pb-3">
         <h1 className="text-lg font-bold text-zinc-900">Messages</h1>
-        <NewChatButton profiles={profiles ?? []} />
+        <div className="flex items-center gap-2">
+          {/* Admins only, the /admin page also checks */}
+          {profile?.is_admin && (
+            <Link
+              href="/admin"
+              title="Flagged messages"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+            >
+              <ShieldCheck className="h-5 w-5" />
+            </Link>
+          )}
+          <NewChatButton profiles={profiles ?? []} />
+        </div>
       </div>
 
       <InboxList conversations={inbox.conversations ?? []} />
