@@ -108,6 +108,13 @@ export type Database = {
             foreignKeyName: "message_reports_message_id_fkey"
             columns: ["message_id"]
             isOneToOne: false
+            referencedRelation: "admin_reports"
+            referencedColumns: ["message_id"]
+          },
+          {
+            foreignKeyName: "message_reports_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
             referencedRelation: "inbox"
             referencedColumns: ["last_message_id"]
           },
@@ -238,6 +245,24 @@ export type Database = {
       }
     }
     Views: {
+      admin_reports: {
+        Row: {
+          content: string | null
+          created_at: string | null
+          details: string | null
+          id: string | null
+          message_created_at: string | null
+          message_id: string | null
+          reason: string | null
+          removed_at: string | null
+          reporter_email: string | null
+          reporter_name: string | null
+          sender_email: string | null
+          sender_name: string | null
+          status: string | null
+        }
+        Relationships: []
+      }
       inbox: {
         Row: {
           last_message: string | null
