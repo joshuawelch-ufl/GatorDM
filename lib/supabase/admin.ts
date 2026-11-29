@@ -1,7 +1,7 @@
 import "server-only"; // Server only, can't be accessed by clients
 
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { createClient } from "@/lib/subabase/server";
+import { createClient } from "@/lib/supabase/server";
 import type { Database } from "./database.types";
 
 // Server-side supabase client
@@ -9,12 +9,12 @@ export function createAdminClient() {
   return createSupabaseClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SECRET_KEY!,
-    { auth: { persistSession: false, autoRefreshToken: true } },
+    { auth: { persistSession: false, autoRefreshToken: false } },
   );
 }
 
 export async function requireAdmin() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
 
   const me = data?.claims?.sub;
