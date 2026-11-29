@@ -6,6 +6,7 @@ import { createAdminClient, requireAdmin } from "@/lib/supabase/admin";
 
 type Result = { ok: boolean; error?: string };
 
+// For the button
 export async function moderateReport(
   reportId: string,
   action: "remove" | "dismiss",
@@ -65,4 +66,20 @@ export async function moderateReport(
 
   revalidatePath("/admin");
   return { ok: true };
+}
+
+export async function getOpenReports() {
+  if (!(await requireAdmin())) {
+    throw new Error("Not an admin");
+  }
+
+  const db = createAdminClient();
+  const { data, error } = await db
+    .from("message_reports")
+    .select("*")
+    .eq("status", "open")
+    .order("created_at", { ascending: true });
+
+  if (error) throw error;
+  return data;
 }
