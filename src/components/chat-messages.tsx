@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Message } from "@/lib/supabase/types";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 
 // Day dividers depend on the user's timezone, so only draw them in the browser
 const noop = () => () => {};
@@ -39,11 +40,13 @@ export default function ChatMessages({
   initialMessages,
   me,
   otherId,
+  otherName,
   flaggedIds = [],
 }: {
   initialMessages: Message[];
   me: string;
   otherId: string;
+  otherName: string;
   flaggedIds?: string[];
 }) {
   const [messages, setMessages] = useState(initialMessages);
@@ -62,6 +65,52 @@ export default function ChatMessages({
     },
     [router],
   );
+
+  const [otherTyping, setOtherTyping] = useState(false);
+  const typingChannelRef = useRef<RealtimeChannel | null>(null);
+  const sentLastRef = useRef(0);
+
+  // Typing indicator
+  useEffect(() => {
+    const supabase = createClient();
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let hideTimer: ReturnType<typeof setTimeout>;
+    let canceled = false;
+
+    (async () => {
+      await supabase.realtime.setAuth();
+      if (canceled) return;
+      channel = supabase
+        .channel(`typing:${[me, otherId].sort().join(":")}`, {
+          config: { private: true, broadcast: { self: false } },
+        })
+        .on("broadcast", { event: "typing" }, () => {
+          setOtherTyping(true);
+          clearTimeout(hideTimer);
+          hideTimer = setTimeout(() => setOtherTyping(false), 2000);
+        })
+        .subscribe();
+      typingChannelRef.current = channel;
+    })();
+
+    return () => {
+      canceled = true;
+      clearTimeout(hideTimer);
+      typingChannelRef.current = null;
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, [me, otherId]);
+
+  const sendTyping = () => {
+    const now = Date.now();
+    if (now - sentLastRef.current < 1000) return;
+    sentLastRef.current = now;
+
+    typingChannelRef.current?.send({
+      type: "broadcast",
+      event: "typing",
+    });
+  };
 
   useEffect(() => {
     const supabase = createClient();
@@ -83,7 +132,10 @@ export default function ChatMessages({
           },
           (payload) => {
             const msg = payload.new as Message;
-            if (msg.sender_id === otherId) addMessage(msg);
+            if (msg.sender_id === otherId) {
+              setOtherTyping(false);
+              addMessage(msg);
+            }
           },
         )
         .subscribe();
@@ -165,7 +217,13 @@ export default function ChatMessages({
         })}
       </ul>
 
-      <MessageForm receiverId={otherId} onSent={addMessage} />
+      {otherTyping && (
+        <div className="bg-zinc-50 px-5 pb-2 text-xs text-zinc-500 italic">
+          {otherName} is typing...
+        </div>
+      )}
+
+      <MessageForm receiverId={otherId} onSent={addMessage} onTyping={sendTyping} />
     </>
   );
 }

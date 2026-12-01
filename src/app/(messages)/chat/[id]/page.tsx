@@ -80,6 +80,7 @@ async function Chat({ params }: { params: Promise<{ id: string }> }) {
         initialMessages={messages}
         me={me}
         otherId={other.id}
+        otherName={other.name}
         flaggedIds={[...flagged]}
       />
     </>
