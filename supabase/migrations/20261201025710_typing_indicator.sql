@@ -13,7 +13,7 @@ using (
 -- Sending the indicator (insert)
 create policy "chat members can send typing ind"
 on realtime.messages for insert to authenticated
-using (
+with check (
     realtime.messages.extension = 'broadcast'
     and realtime.topic() like 'typing:%'
     and auth.uid()::text in (
