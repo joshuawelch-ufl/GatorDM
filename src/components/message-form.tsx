@@ -7,9 +7,11 @@ import { useActionState } from "react";
 export default function MessageForm({
   receiverId,
   onSent,
+  onTyping,
 }: {
   receiverId: string;
   onSent: (msg: Message) => void;
+  onTyping: () => void;
 }) {
   const [error, formAction, pending] = useActionState(
     async (_prev: string | null, formData: FormData) => {
@@ -36,6 +38,7 @@ export default function MessageForm({
           maxLength={2000}
           autoComplete="off"
           disabled={pending}
+          onChange={onTyping}
           required
         />
         <button
