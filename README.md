@@ -20,7 +20,8 @@ To create an acout and use the application you must provide:
 ## Local Installation
 
 1. **Clone the repo:**
-    ```git clone https://github.com/joshuawelch-ufl/GatorDM
+    ```
+    git clone https://github.com/joshuawelch-ufl/GatorDM
     cd gatordm
     ```
 2. **Install dependencies:**
