@@ -5,7 +5,7 @@ import { fakeSupabase, ME } from "../fake-supabase";
 // Replace Supabase and report routing with fakes
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 
-const FRIEND = "920af0b3-2268-4380-8a41-a27bc2fcfa24";
+const FRIEND = "ab45c94d-c16c-48cc-8282-281a6960ae75";
 
 describe("sendMessage", () => {
   beforeEach(() => {
